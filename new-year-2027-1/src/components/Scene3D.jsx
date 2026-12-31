@@ -100,7 +100,7 @@ function VolumetricBeam({ position, rotation, color, height = 18, radius = 3.2, 
 // =========================================================
 // Extruded 3D Beveled "2027" Monumental Sculpture
 // =========================================================
-function HeroSculpture2027({ pointerRef, reducedMotion }) {
+function HeroSculpture2027({ pointerRef, reducedMotion, isLowPower }) {
   const groupRef = useRef();
   const ring1Ref = useRef();
   const ring2Ref = useRef();
@@ -126,12 +126,12 @@ function HeroSculpture2027({ pointerRef, reducedMotion }) {
       font,
       size: 2.15,
       depth: 0.52,
-      curveSegments: 22,
+      curveSegments: isLowPower ? 8 : 22,
       bevelEnabled: true,
       bevelThickness: 0.14,
       bevelSize: 0.06,
       bevelOffset: 0,
-      bevelSegments: 6,
+      bevelSegments: isLowPower ? 2 : 6,
     });
     geo.computeBoundingBox();
     geo.center();
@@ -139,7 +139,7 @@ function HeroSculpture2027({ pointerRef, reducedMotion }) {
     // Slightly larger wireframe halo silhouette for futuristic depth
     const edgeGeo = new THREE.EdgesGeometry(geo, 38);
     return { geometry: geo, outlineGeo: edgeGeo };
-  }, []);
+  }, [isLowPower]);
 
   useEffect(() => {
     return () => {
@@ -230,19 +230,30 @@ function HeroSculpture2027({ pointerRef, reducedMotion }) {
       </mesh>
 
       {/* Primary solid extruded "2027" metallic chrome-gold sculpture */}
-      <mesh geometry={geometry} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          color="#f5d796"
-          metalness={0.96}
-          roughness={0.14}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-          iridescence={0.85}
-          iridescenceIOR={1.85}
-          emissive="#4c1d95"
-          emissiveIntensity={0.22}
-          envMapIntensity={1.65}
-        />
+      <mesh geometry={geometry} castShadow={!isLowPower} receiveShadow={!isLowPower}>
+        {isLowPower ? (
+          <meshStandardMaterial
+            color="#f5d796"
+            metalness={0.94}
+            roughness={0.18}
+            emissive="#4c1d95"
+            emissiveIntensity={0.28}
+            envMapIntensity={1.5}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#f5d796"
+            metalness={0.96}
+            roughness={0.14}
+            clearcoat={1}
+            clearcoatRoughness={0.08}
+            iridescence={0.85}
+            iridescenceIOR={1.85}
+            emissive="#4c1d95"
+            emissiveIntensity={0.22}
+            envMapIntensity={1.65}
+          />
+        )}
       </mesh>
 
       {/* Luminous razor-thin wireframe neon accent cage */}
@@ -321,47 +332,57 @@ function HeroSculpture2027({ pointerRef, reducedMotion }) {
 // =========================================================
 // Floating Crystal Formations, Chrome & Glass Orbs
 // =========================================================
-function CrystalCluster({ position, scale = 1, color = '#a855f7', rot = [0, 0, 0] }) {
+function CrystalCluster({ position, scale = 1, color = '#a855f7', rot = [0, 0, 0], isLowPower }) {
   return (
     <Float speed={1.4} rotationIntensity={0.45} floatIntensity={0.65}>
       <group position={position} rotation={rot} scale={scale}>
         <mesh>
           <octahedronGeometry args={[0.62, 0]} />
-          <meshPhysicalMaterial
-            color={color}
-            metalness={0.18}
-            roughness={0.05}
-            transparent
-            opacity={0.76}
-            clearcoat={1}
-            clearcoatRoughness={0.04}
-            iridescence={1}
-            iridescenceIOR={2.0}
-            envMapIntensity={1.9}
-            emissive={color}
-            emissiveIntensity={0.32}
-          />
+          {isLowPower ? (
+            <meshStandardMaterial
+              color={color}
+              metalness={0.35}
+              roughness={0.16}
+              transparent
+              opacity={0.82}
+              emissive={color}
+              emissiveIntensity={0.38}
+            />
+          ) : (
+            <meshPhysicalMaterial
+              color={color}
+              metalness={0.18}
+              roughness={0.05}
+              transparent
+              opacity={0.76}
+              clearcoat={1}
+              clearcoatRoughness={0.04}
+              iridescence={1}
+              iridescenceIOR={2.0}
+              envMapIntensity={1.9}
+              emissive={color}
+              emissiveIntensity={0.32}
+            />
+          )}
         </mesh>
         <mesh position={[0.42, -0.25, 0.22]} rotation={[0.4, 0.2, -0.55]} scale={[0.42, 0.95, 0.42]}>
           <octahedronGeometry args={[0.55, 0]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#67e8f9"
-            metalness={0.1}
-            roughness={0.06}
+            metalness={0.25}
+            roughness={0.14}
             transparent
-            opacity={0.82}
-            iridescence={1}
-            clearcoat={1}
+            opacity={0.84}
             emissive="#22d3ee"
             emissiveIntensity={0.45}
           />
         </mesh>
         <mesh position={[-0.38, -0.32, -0.18]} rotation={[-0.3, 0.5, 0.6]} scale={[0.35, 0.85, 0.35]}>
           <octahedronGeometry args={[0.55, 0]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#f5d796"
             metalness={0.95}
-            roughness={0.12}
+            roughness={0.14}
             emissive="#d4af37"
             emissiveIntensity={0.28}
           />
@@ -371,7 +392,7 @@ function CrystalCluster({ position, scale = 1, color = '#a855f7', rot = [0, 0, 0
   );
 }
 
-function FloatingSculptures({ pointerRef, reducedMotion }) {
+function FloatingSculptures({ pointerRef, reducedMotion, isLowPower }) {
   const clusterRef = useRef();
   const knotRef = useRef();
 
@@ -427,50 +448,65 @@ function FloatingSculptures({ pointerRef, reducedMotion }) {
   return (
     <group ref={clusterRef}>
       {/* Floating iridescent crystal clusters positioned cleanly around the frame */}
-      <CrystalCluster position={[-6.8, 2.7, -3.4]} scale={1.15} color="#a855f7" rot={[0.2, 0.4, 0.35]} />
-      <CrystalCluster position={[7.0, -2.2, -3.8]} scale={1.2} color="#ec4899" rot={[-0.25, -0.5, -0.3]} />
-      <CrystalCluster position={[-7.8, -3.5, -11.5]} scale={1.7} color="#3b82f6" rot={[0.1, 0.7, 0.2]} />
-      <CrystalCluster position={[8.2, 3.6, -13.0]} scale={1.55} color="#a855f7" rot={[0.35, -0.4, 0.1]} />
-      <CrystalCluster position={[0, -5.8, -15.5]} scale={1.85} color="#f5d796" rot={[0.2, 0.2, 0]} />
+      <CrystalCluster position={[-6.8, 2.7, -3.4]} scale={1.15} color="#a855f7" rot={[0.2, 0.4, 0.35]} isLowPower={isLowPower} />
+      <CrystalCluster position={[7.0, -2.2, -3.8]} scale={1.2} color="#ec4899" rot={[-0.25, -0.5, -0.3]} isLowPower={isLowPower} />
+      {!isLowPower && <CrystalCluster position={[-7.8, -3.5, -11.5]} scale={1.7} color="#3b82f6" rot={[0.1, 0.7, 0.2]} isLowPower={false} />}
+      <CrystalCluster position={[8.2, 3.6, -13.0]} scale={1.55} color="#a855f7" rot={[0.35, -0.4, 0.1]} isLowPower={isLowPower} />
+      <CrystalCluster position={[0, -5.8, -15.5]} scale={1.85} color="#f5d796" rot={[0.2, 0.2, 0]} isLowPower={isLowPower} />
 
       {/* Liquid chrome spheres reflecting the colorful studio lightformers */}
-      {chromeSpheres.map((s, i) => (
+      {chromeSpheres.slice(0, isLowPower ? 3 : chromeSpheres.length).map((s, i) => (
         <Float key={i} speed={1.1 + i * 0.15} floatIntensity={0.7} rotationIntensity={0.3}>
           <mesh position={s.pos}>
-            <sphereGeometry args={[s.r, 48, 48]} />
-            <meshPhysicalMaterial
-              color="#f8fafc"
-              metalness={1}
-              roughness={0.04}
-              clearcoat={1}
-              envMapIntensity={1.9}
-              iridescence={0.65}
-            />
+            <sphereGeometry args={[s.r, isLowPower ? 18 : 48, isLowPower ? 18 : 48]} />
+            {isLowPower ? (
+              <meshStandardMaterial color="#f8fafc" metalness={0.96} roughness={0.08} envMapIntensity={1.6} />
+            ) : (
+              <meshPhysicalMaterial
+                color="#f8fafc"
+                metalness={1}
+                roughness={0.04}
+                clearcoat={1}
+                envMapIntensity={1.9}
+                iridescence={0.65}
+              />
+            )}
           </mesh>
         </Float>
       ))}
 
       {/* Iridescent glass spheres with glowing neon inner cores */}
-      {glassOrbs.map((g, i) => (
+      {glassOrbs.slice(0, isLowPower ? 4 : glassOrbs.length).map((g, i) => (
         <Float key={i} speed={1.25 + (i % 3) * 0.2} floatIntensity={0.85} rotationIntensity={0.2}>
           <group position={g.pos}>
             <mesh>
-              <sphereGeometry args={[g.r, 36, 36]} />
-              <meshPhysicalMaterial
-                color="#e0e7ff"
-                metalness={0.08}
-                roughness={0.06}
-                transparent
-                opacity={0.28}
-                clearcoat={1}
-                clearcoatRoughness={0.04}
-                iridescence={1}
-                iridescenceIOR={1.65}
-                envMapIntensity={2.0}
-              />
+              <sphereGeometry args={[g.r, isLowPower ? 16 : 36, isLowPower ? 16 : 36]} />
+              {isLowPower ? (
+                <meshStandardMaterial
+                  color="#c7d2fe"
+                  metalness={0.25}
+                  roughness={0.14}
+                  transparent
+                  opacity={0.34}
+                  envMapIntensity={1.4}
+                />
+              ) : (
+                <meshPhysicalMaterial
+                  color="#e0e7ff"
+                  metalness={0.08}
+                  roughness={0.06}
+                  transparent
+                  opacity={0.28}
+                  clearcoat={1}
+                  clearcoatRoughness={0.04}
+                  iridescence={1}
+                  iridescenceIOR={1.65}
+                  envMapIntensity={2.0}
+                />
+              )}
             </mesh>
             <mesh>
-              <sphereGeometry args={[g.r * 0.24, 16, 16]} />
+              <sphereGeometry args={[g.r * 0.24, 10, 10]} />
               <meshBasicMaterial color={g.core} toneMapped={false} />
             </mesh>
           </group>
@@ -479,17 +515,28 @@ function FloatingSculptures({ pointerRef, reducedMotion }) {
 
       {/* Sculptural liquid chrome torus knot floating in deeper nebula corridor */}
       <mesh ref={knotRef} position={[-0.2, 1.4, -19.5]} scale={1.85}>
-        <torusKnotGeometry args={[1.35, 0.26, 160, 24, 2, 3]} />
-        <meshPhysicalMaterial
-          color="#e2e8f0"
-          metalness={1}
-          roughness={0.07}
-          iridescence={1}
-          iridescenceIOR={2.0}
-          emissive="#5b21b6"
-          emissiveIntensity={0.22}
-          envMapIntensity={1.85}
-        />
+        <torusKnotGeometry args={[1.35, 0.26, isLowPower ? 64 : 160, isLowPower ? 10 : 24, 2, 3]} />
+        {isLowPower ? (
+          <meshStandardMaterial
+            color="#e2e8f0"
+            metalness={0.95}
+            roughness={0.14}
+            emissive="#5b21b6"
+            emissiveIntensity={0.28}
+            envMapIntensity={1.5}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            color="#e2e8f0"
+            metalness={1}
+            roughness={0.07}
+            iridescence={1}
+            iridescenceIOR={2.0}
+            emissive="#5b21b6"
+            emissiveIntensity={0.22}
+            envMapIntensity={1.85}
+          />
+        )}
       </mesh>
 
       {/* Distant monumental golden ring portal for scroll depth */}
@@ -864,7 +911,7 @@ function UniverseContent({ scrollProgressRef, pointerRef, cameraShakeRef, reduce
       <DepthFireworks3D reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
       {/* Procedural Studio Lightformers for realistic liquid chrome & crystal reflections */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={isLowPower ? 128 : 256} frames={1}>
         <Lightformer form="ring" intensity={2.6} color="#f5d796" scale={12} position={[0, 8, 2]} target={[0, 0, 0]} />
         <Lightformer form="rect" intensity={3.2} color="#22d3ee" scale={[14, 2.5, 1]} position={[-10, 2, 4]} target={[0, 0, 0]} />
         <Lightformer form="rect" intensity={2.8} color="#ec4899" scale={[12, 3, 1]} position={[10, -2, 3]} target={[0, 0, 0]} />
@@ -876,22 +923,22 @@ function UniverseContent({ scrollProgressRef, pointerRef, cameraShakeRef, reduce
       {/* Volumetric God-Ray Aurora Cones */}
       <VolumetricBeam position={[-3.8, 5.5, -5.5]} rotation={[0.12, 0, -0.32]} color="#7c3aed" height={22} radius={3.8} opacity={0.14} />
       <VolumetricBeam position={[4.2, 5.2, -6.5]} rotation={[0.1, 0, 0.34]} color="#22d3ee" height={22} radius={3.4} opacity={0.12} />
-      <VolumetricBeam position={[0, 6.2, -16]} rotation={[0.08, 0, 0]} color="#f5d796" height={26} radius={5.2} opacity={0.11} />
-      <VolumetricBeam position={[-2.5, 4.5, -21]} rotation={[0.14, 0, -0.22]} color="#ec4899" height={24} radius={4.2} opacity={0.11} />
+      {!isLowPower && <VolumetricBeam position={[0, 6.2, -16]} rotation={[0.08, 0, 0]} color="#f5d796" height={26} radius={5.2} opacity={0.11} />}
+      {!isLowPower && <VolumetricBeam position={[-2.5, 4.5, -21]} rotation={[0.14, 0, -0.22]} color="#ec4899" height={24} radius={4.2} opacity={0.11} />}
 
       {/* Centerpiece Beveled 3D "2027" Sculpture */}
-      <HeroSculpture2027 pointerRef={pointerRef} reducedMotion={reducedMotion} />
+      <HeroSculpture2027 pointerRef={pointerRef} reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
       {/* Orbiting Crystals, Chrome Spheres, Glass Orbs & Portal */}
-      <FloatingSculptures pointerRef={pointerRef} reducedMotion={reducedMotion} />
+      <FloatingSculptures pointerRef={pointerRef} reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
       {/* Custom GLSL Iridescent Stardust Galaxy */}
-      <CosmicStarfield count={isLowPower ? 750 : reducedMotion ? 900 : 1750} reducedMotion={reducedMotion} />
+      <CosmicStarfield count={isLowPower ? 520 : reducedMotion ? 900 : 1750} reducedMotion={reducedMotion} />
 
-      {/* Delicate floating gold ambient sparkles */}
-      {!reducedMotion && (
+      {/* Delicate floating gold ambient sparkles (desktop only) */}
+      {!reducedMotion && !isLowPower && (
         <Sparkles
-          count={isLowPower ? 55 : 110}
+          count={110}
           scale={[22, 12, 24]}
           size={2.8}
           speed={0.28}
@@ -955,7 +1002,7 @@ export default function Scene3D({ scrollProgressRef, reducedMotion = false, isLo
     <WebGLErrorBoundary>
       <div className="webgl-stage" aria-hidden="true">
         <Canvas
-          dpr={isLowPower ? [1, 1.25] : [1, 1.75]}
+          dpr={isLowPower ? 1 : [1, 1.75]}
           camera={{ position: [0, 0.25, 12.6], fov: 42, near: 0.1, far: 120 }}
           gl={{
             antialias: !isLowPower,

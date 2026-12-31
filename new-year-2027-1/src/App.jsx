@@ -43,11 +43,19 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [activeSection, setActiveSection] = useState('intro');
   const [soundOn, setSoundOn] = useState(false);
-  const [scrollPct, setScrollPct] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [isLowPower, setIsLowPower] = useState(false);
+  const [isLowPower, setIsLowPower] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const coarse = window.matchMedia?.('(pointer: coarse)')?.matches;
+    return (
+      window.innerWidth <= 900 ||
+      Boolean(coarse) ||
+      Boolean(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
+    );
+  });
 
   const scrollProgressRef = useRef(0);
+  const progressFillRef = useRef(null);
   const lenisRef = useRef(null);
   const spotlightRef = useRef(null);
   const activeSectionRef = useRef('intro');
@@ -63,24 +71,47 @@ export default function App() {
     const onMq = (e) => setReducedMotion(e.matches);
     mq.addEventListener?.('change', onMq);
 
-    const lowPowerCheck =
-      window.innerWidth < 768 ||
-      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-    setIsLowPower(Boolean(lowPowerCheck));
+    const checkPower = () => {
+      const coarse = window.matchMedia?.('(pointer: coarse)')?.matches;
+      const lowPowerCheck =
+        window.innerWidth <= 900 ||
+        Boolean(coarse) ||
+        Boolean(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+      setIsLowPower(lowPowerCheck);
+    };
+    checkPower();
+    window.addEventListener('resize', checkPower, { passive: true });
 
-    return () => mq.removeEventListener?.('change', onMq);
+    return () => {
+      mq.removeEventListener?.('change', onMq);
+      window.removeEventListener('resize', checkPower);
+    };
   }, []);
 
-  // Lenis smooth scrolling synchronized with GSAP ScrollTrigger & 3D camera progress
+  // Scroll sync: native OS momentum scroll on mobile/touch/reduced-motion, Lenis on desktop
   useEffect(() => {
-    if (reducedMotion) {
+    const updateProgressDom = (p) => {
+      scrollProgressRef.current = p;
+      if (progressFillRef.current) {
+        progressFillRef.current.style.height = `${Math.max(6, p * 100)}%`;
+      }
+    };
+
+    if (reducedMotion || isLowPower) {
+      let ticking = false;
       const onScrollNative = () => {
-        const doc = document.documentElement;
-        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
-        const p = Math.min(1, Math.max(0, window.scrollY / max));
-        scrollProgressRef.current = p;
-        setScrollPct(p);
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const doc = document.documentElement;
+          const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+          const p = Math.min(1, Math.max(0, window.scrollY / max));
+          updateProgressDom(p);
+          ScrollTrigger.update();
+          ticking = false;
+        });
       };
+      onScrollNative();
       window.addEventListener('scroll', onScrollNative, { passive: true });
       return () => window.removeEventListener('scroll', onScrollNative);
     }
@@ -91,13 +122,12 @@ export default function App() {
       orientation: 'vertical',
       smoothWheel: true,
       wheelMultiplier: 0.92,
-      touchMultiplier: 1.4,
+      syncTouch: false,
     });
     lenisRef.current = lenis;
 
     lenis.on('scroll', ({ progress }) => {
-      scrollProgressRef.current = progress;
-      setScrollPct(progress);
+      updateProgressDom(progress);
       ScrollTrigger.update();
     });
 
@@ -112,7 +142,7 @@ export default function App() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, isLowPower]);
 
   // Track active section for navbar highlight & ambient lighting mood
   useEffect(() => {
@@ -138,9 +168,9 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  // Mouse-following ambient colored spotlight
+  // Mouse-following ambient colored spotlight (desktop only)
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || isLowPower) return;
     const onMove = (e) => {
       if (!spotlightRef.current) return;
       const x = (e.clientX / window.innerWidth) * 100;
@@ -150,7 +180,7 @@ export default function App() {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
-  }, [reducedMotion]);
+  }, [reducedMotion, isLowPower]);
 
   // Opening celebratory salvo shortly after preloader dissolves
   const handleLoaded = useCallback(() => {
@@ -224,9 +254,9 @@ export default function App() {
         />
       </Suspense>
 
-      {/* Atmospheric Post Layers */}
-      <div ref={spotlightRef} className="ambient-spotlight" aria-hidden="true" />
-      <div className="film-grain" aria-hidden="true" />
+      {/* Atmospheric Post Layers (skipped on mobile/low-power for 60fps) */}
+      {!isLowPower && <div ref={spotlightRef} className="ambient-spotlight" aria-hidden="true" />}
+      {!isLowPower && <div className="film-grain" aria-hidden="true" />}
       <div className="vignette-layer" aria-hidden="true" />
 
       {/* Interactive High-DPI Fireworks, Spark Trails & Foil Confetti Canvas */}
@@ -244,8 +274,9 @@ export default function App() {
       <aside className="progress-rail" aria-hidden="true">
         <div className="progress-track">
           <div
+            ref={progressFillRef}
             className="progress-fill"
-            style={{ height: `${Math.max(6, scrollPct * 100)}%` }}
+            style={{ height: '6%' }}
           />
         </div>
         <span className="progress-chapter-label">{CHAPTER_LABELS[activeSection]}</span>

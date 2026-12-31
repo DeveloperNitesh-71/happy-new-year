@@ -33,7 +33,7 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, isLowPower ? 1.5 : 2);
+    const dpr = isLowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       width = window.innerWidth;
@@ -56,8 +56,9 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
     let autoShowTimer = null;
     let autoShowActive = false;
     let lastEmitTime = 0;
+    let wakeRef = () => {};
 
-    const scale = isLowPower ? 0.58 : reducedMotion ? 0.35 : 1;
+    const scale = isLowPower ? 0.42 : reducedMotion ? 0.35 : 1;
 
     const spawnConfetti = (count = 80, originX = width * 0.5, originY = height * 0.18) => {
       const n = Math.floor(count * scale);
@@ -82,6 +83,7 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
         });
       }
       soundEngine.playConfetti();
+      wakeRef();
     };
 
     const explodeAt = (x, y, paletteKey = 'royal', style = 'chrysanthemum', power = 1) => {
@@ -231,6 +233,7 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
         power,
         history: [],
       });
+      wakeRef();
     };
 
     const launchSalvo = (count = 5, paletteKey = 'royal', style = 'double') => {
@@ -287,9 +290,24 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
       }
     };
 
-    // Pointer stardust trail (subtle, luxurious)
+    let tick = 0;
+    const hasActivity = () =>
+      rockets.length > 0 ||
+      particles.length > 0 ||
+      confetti.length > 0 ||
+      shockwaves.length > 0 ||
+      trail.length > 0;
+
+    const wake = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
+    wakeRef = wake;
+
+    // Pointer stardust trail (desktop only — avoids mobile scroll/touch overhead)
     const onPointerMove = (e) => {
-      if (reducedMotion) return;
+      if (reducedMotion || isLowPower) return;
       if (Math.random() > 0.42) {
         trail.push({
           x: e.clientX,
@@ -301,6 +319,7 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
           size: 1.2 + Math.random() * 1.8,
           color: Math.random() > 0.45 ? '#f5d796' : Math.random() > 0.5 ? '#67e8f9' : '#f9a8d4',
         });
+        wake();
       }
     };
 
@@ -314,19 +333,31 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
         } else {
           launchRocket(tx, ty, palette, style, power);
         }
+        wake();
       }),
-      onCelebration('salvo', ({ count = 5, palette = 'royal', style = 'mix' }) => launchSalvo(count, palette, style)),
-      onCelebration('confetti', ({ count = 90, x, y }) => spawnConfetti(count, x ?? width * 0.5, y ?? height * 0.16)),
-      onCelebration('finale', () => launchFinale()),
-      onCelebration('autoShow', ({ active }) => setAutoShow(active)),
+      onCelebration('salvo', ({ count = 5, palette = 'royal', style = 'mix' }) => {
+        launchSalvo(count, palette, style);
+        wake();
+      }),
+      onCelebration('confetti', ({ count = 90, x, y }) => {
+        spawnConfetti(count, x ?? width * 0.5, y ?? height * 0.16);
+        wake();
+      }),
+      onCelebration('finale', () => {
+        launchFinale();
+        wake();
+      }),
+      onCelebration('autoShow', ({ active }) => {
+        setAutoShow(active);
+        if (active) wake();
+      }),
     ];
 
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    // Animation loop
-    let tick = 0;
-    const render = () => {
+    // Animation loop — automatically pauses when idle (0 active particles) to save mobile GPU/battery
+    function render() {
       tick += 1;
       ctx.clearRect(0, 0, width, height);
 
@@ -501,7 +532,8 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
 
       // Periodically report telemetry for Section 2 live display
       const now = performance.now();
-      if (now - lastEmitTime > 160) {
+      const active = hasActivity();
+      if (!active || now - lastEmitTime > 180) {
         lastEmitTime = now;
         emitCelebration('telemetry', {
           bursts: burstsTotal,
@@ -509,13 +541,15 @@ export default function FireworksOverlay({ reducedMotion = false, isLowPower = f
         });
       }
 
-      rafId = requestAnimationFrame(render);
-    };
-
-    rafId = requestAnimationFrame(render);
+      if (active || autoShowActive) {
+        rafId = requestAnimationFrame(render);
+      } else {
+        rafId = null;
+      }
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId !== null) cancelAnimationFrame(rafId);
       if (autoShowTimer) clearInterval(autoShowTimer);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
