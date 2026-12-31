@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#351463" />
+      <stop offset="55%" stop-color="#11163b" />
+      <stop offset="100%" stop-color="#040614" />
+    </radialGradient>
+    <linearGradient id="goldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4d1" />
+      <stop offset="50%" stop-color="#d4af37" />
+      <stop offset="100%" stop-color="#f4d58d" />
+    </linearGradient>
+    <radialGradient id="starGrad" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="38%" stop-color="#fff4d1" />
+      <stop offset="78%" stop-color="#f4d58d" />
+      <stop offset="100%" stop-color="#b8891f" />
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Midnight Gala rounded crest badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#goldBorder)" stroke-width="2.4" />
+  <rect x="6" y="6" width="52" height="52" rx="12" fill="none" stroke="rgba(244,213,141,0.28)" stroke-width="1" />
+
+  <!-- Subtle diagonal shimmer rays -->
+  <g stroke="rgba(244,213,141,0.35)" stroke-width="1.2" stroke-linecap="round">
+    <line x1="20" y1="20" x2="25" y2="25" />
+    <line x1="44" y1="20" x2="39" y2="25" />
+    <line x1="20" y1="44" x2="25" y2="39" />
+    <line x1="44" y1="44" x2="39" y2="39" />
+  </g>
+
+  <!-- Main 4-point celestial champagne gold star -->
+  <path d="M32 9 C33.8 25.4 38.6 30.2 55 32 C38.6 33.8 33.8 38.6 32 55 C30.2 38.6 25.4 33.8 9 32 C25.4 30.2 30.2 25.4 32 9 Z"
+        fill="url(#starGrad)" filter="url(#glow)" />
+
+  <!-- Tiny jewel diamond accents: Ruby, Sapphire, Emerald -->
+  <polygon points="16,15 18.2,17.2 16,19.4 13.8,17.2" fill="#f43f5e" />
+  <polygon points="48,15 50.2,17.2 48,19.4 45.8,17.2" fill="#60a5fa" />
+  <polygon points="48,45 50.2,47.2 48,49.4 45.8,47.2" fill="#10b981" />
+  <polygon points="16,45 18.2,47.2 16,49.4 13.8,47.2" fill="#f4d58d" />
+</svg>
