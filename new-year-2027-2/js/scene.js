@@ -18,6 +18,7 @@
       this.width = window.innerWidth;
       this.height = window.innerHeight;
       this.isMobile = this.width < 768;
+      this.lastYearWidth = this.width;
       this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.mouseX = 0;
       this.mouseY = 0;
@@ -50,8 +51,9 @@
       this.camera = new THREE.PerspectiveCamera(52, this.width / this.height, 0.1, 200);
       this.camera.position.set(0, 0, 26);
 
-      // Shared soft glowing radial sprite texture
+      // Shared soft glowing radial sprite texture + crisp pinpoint texture for "2027"
       this.glowTexture = this.createGlowTexture();
+      this.pinpointTexture = this.createPinpointTexture();
 
       // Lighting for faceted jewel crystals
       const ambient = new THREE.AmbientLight(0xd8b4fe, 0.85);
@@ -93,16 +95,35 @@
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
           if (this.yearParticles && this.scene) {
+            const wasStarted = this.morphStarted;
+            const prevProgress = this.morphProgress;
             this.scene.remove(this.yearParticles);
             this.yearParticles.geometry.dispose();
             this.yearMat.dispose();
             this.buildYear2027Particles();
-            if (this.morphStarted && this.morphProgress > 0.3) {
-              this.morphProgress = Math.max(this.morphProgress, 0.45);
+            if (wasStarted) {
+              this.morphStarted = true;
+              this.morphProgress = Math.max(prevProgress, 0.72);
             }
           }
         }).catch(() => {});
       }
+    }
+
+    createPinpointTexture() {
+      const size = 64;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      g.addColorStop(0.26, 'rgba(255, 244, 206, 0.96)');
+      g.addColorStop(0.52, 'rgba(244, 208, 118, 0.45)');
+      g.addColorStop(0.75, 'rgba(212, 175, 55, 0.08)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(c);
     }
 
     createGlowTexture() {
@@ -259,13 +280,13 @@
 
         // Keep crystals elegantly framing the outer flanks away from center hero text
         const side = i % 2 === 0 ? -1 : 1;
-        const xSpread = this.isMobile ? (6.5 + Math.random() * 5) : (10.5 + Math.random() * 11);
+        const xSpread = this.isMobile ? (6.8 + Math.random() * 4.5) : (10.5 + Math.random() * 11);
         mesh.position.set(
           side * xSpread,
-          (Math.random() - 0.5) * 19,
+          (Math.random() - 0.5) * (this.isMobile ? 20 : 19),
           -4 - Math.random() * 14
         );
-        const scale = (this.isMobile ? 0.42 : 0.62) + Math.random() * 0.72;
+        const scale = (this.isMobile ? 0.38 : 0.62) + Math.random() * (this.isMobile ? 0.42 : 0.72);
         mesh.scale.set(scale * 0.78, scale * 1.38, scale * 0.78);
         mesh.userData = {
           baseY: mesh.position.y,
@@ -346,7 +367,7 @@
     }
 
     buildYear2027Particles() {
-      const targetPoints = this.sampleYear2027Points();
+      const { pts: targetPoints, worldW } = this.sampleYear2027Points();
       const count = targetPoints.length;
 
       const startPos = new Float32Array(count * 3);
@@ -356,8 +377,8 @@
 
       const goldColors = [
         new THREE.Color('#fff8df'),
-        new THREE.Color('#f6d78a'),
-        new THREE.Color('#d4af37'),
+        new THREE.Color('#f7da8f'),
+        new THREE.Color('#dfb744'),
         new THREE.Color('#fbbf24'),
         new THREE.Color('#fde68a'),
         new THREE.Color('#f9a8d4'), // subtle rose-champagne sparkle
@@ -372,10 +393,10 @@
 
         // Dispersed cosmic swirl starting position
         const angle = Math.random() * Math.PI * 2;
-        const rad = 10 + Math.random() * 24;
+        const rad = (this.isMobile ? 6 : 10) + Math.random() * (this.isMobile ? 14 : 24);
         startPos[i * 3] = Math.cos(angle) * rad;
         startPos[i * 3 + 1] = Math.sin(angle) * (rad * 0.65);
-        startPos[i * 3 + 2] = (Math.random() - 0.5) * 28;
+        startPos[i * 3 + 2] = (Math.random() - 0.5) * 20;
 
         currentPos[i * 3] = startPos[i * 3];
         currentPos[i * 3 + 1] = startPos[i * 3 + 1];
@@ -394,12 +415,17 @@
       geo.setAttribute('position', new THREE.BufferAttribute(currentPos, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+        // Cap particle size tightly so counters inside "2", "0", "2", "7" remain crystal clear on every screen
+        const particleSize = this.isMobile
+          ? Math.max(0.085, Math.min(0.13, worldW * 0.0108))
+          : Math.max(0.16, Math.min(0.24, worldW * 0.011));
+
       this.yearMat = new THREE.PointsMaterial({
-        size: this.isMobile ? 0.25 : 0.29,
-        map: this.glowTexture,
+        size: particleSize,
+        map: this.pinpointTexture || this.glowTexture,
         vertexColors: true,
         transparent: true,
-        opacity: 0.98,
+        opacity: 0.9,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
@@ -408,6 +434,7 @@
       this.yearStartPos = startPos;
       this.yearTargetPos = targetPos;
       this.yearCount = count;
+      this.lastYearWidth = this.width;
       this.scene.add(this.yearParticles);
 
       this.alignYearWithStage();
@@ -416,54 +443,61 @@
     sampleYear2027Points() {
       const c = document.createElement('canvas');
       const ctx = c.getContext('2d');
-      const cw = 640;
-      const ch = 220;
+      const cw = 760;
+      const ch = 260;
       c.width = cw;
       c.height = ch;
 
       ctx.clearRect(0, 0, cw, ch);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 185px "Cinzel", "Cormorant Garamond", Georgia, serif';
+      ctx.font = '700 206px "Cinzel", "Cormorant Garamond", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('2027', cw / 2, ch / 2 + 8);
+
+      // Draw each digit individually with generous tracking so every counter hole stays razor-clear
+      const digits = ['2', '0', '2', '7'];
+      const spacing = 166;
+      const startX = cw / 2 - (spacing * (digits.length - 1)) / 2;
+      digits.forEach((d, idx) => {
+        ctx.fillText(d, startX + idx * spacing, ch / 2 + 8);
+      });
 
       const data = ctx.getImageData(0, 0, cw, ch).data;
-      const step = this.isMobile ? 3 : 3;
+      const step = this.isMobile ? 4 : 3;
       const pts = [];
 
-      // Calculate world-space width so "2027" fits neatly inside the hero stage on both portrait & desktop
+      // Calculate world-space width so "2027" fills portrait phones boldly and stays centered on desktop
       const aspect = this.width / Math.max(1, this.height);
       const visibleHeight = 2 * Math.tan((52 * Math.PI) / 360) * 26;
       const visibleWidth = visibleHeight * aspect;
-      const maxWidthRatio = aspect < 0.75 ? 0.8 : (this.isMobile ? 0.72 : 0.54);
-      const worldW = Math.min(visibleWidth * maxWidthRatio, 20.5);
+      const maxWidthRatio = aspect < 0.75 ? 0.9 : (this.isMobile ? 0.78 : 0.56);
+      const worldW = Math.min(visibleWidth * maxWidthRatio, 21.5);
       const worldH = worldW * (ch / cw);
 
       for (let y = 0; y < ch; y += step) {
         for (let x = 0; x < cw; x += step) {
           const alpha = data[(y * cw + x) * 4 + 3];
-          if (alpha > 155) {
+          if (alpha > 165) {
             pts.push({
-              x: (x / cw - 0.5) * worldW + (Math.random() - 0.5) * 0.04,
-              y: (0.5 - y / ch) * worldH + (Math.random() - 0.5) * 0.04,
-              z: (Math.random() - 0.5) * 0.42
+              x: (x / cw - 0.5) * worldW + (Math.random() - 0.5) * (this.isMobile ? 0.014 : 0.028),
+              y: (0.5 - y / ch) * worldH + (Math.random() - 0.5) * (this.isMobile ? 0.014 : 0.028),
+              z: (Math.random() - 0.5) * (this.isMobile ? 0.12 : 0.28)
             });
           }
         }
       }
 
-      // Cap total count cleanly for silky 60fps
-      const maxPts = this.isMobile ? 2200 : 4600;
+      // Cap total count cleanly for crisp legibility & silky 60fps
+      const maxPts = this.isMobile ? 2100 : 4800;
       if (pts.length > maxPts) {
         const ratio = pts.length / maxPts;
         const sampled = [];
         for (let i = 0; i < maxPts; i++) {
           sampled.push(pts[Math.floor(i * ratio)]);
         }
-        return sampled;
+        return { pts: sampled, worldW };
       }
-      return pts;
+      return { pts, worldW };
     }
 
     alignYearWithStage() {
@@ -554,15 +588,19 @@
     }
 
     onResize() {
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      const widthChanged = Math.abs(nextW - (this.lastYearWidth || 0)) > 24;
+      this.width = nextW;
+      this.height = nextH;
       this.isMobile = this.width < 768;
       this.camera.aspect = this.width / this.height;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(this.width, this.height, false);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2));
 
-      if (this.yearParticles) {
+      // Skip rebuilding "2027" on mobile URL-bar height-only resizes to prevent jank
+      if (this.yearParticles && widthChanged) {
         this.scene.remove(this.yearParticles);
         this.yearParticles.geometry.dispose();
         this.yearMat.dispose();
@@ -629,15 +667,19 @@
         this.crystalGroup.visible = this.tunnelWeight < 0.85;
       }
 
-      // Hero "2027" Golden Particle Morph & Gentle Breathing
+      // Hero "2027" Golden Particle Morph (frame-rate independent dt), Traveling Shimmer Wave & Ambient Sway
       if (this.yearParticles) {
         this.alignYearWithStage();
+        const nowPerf = performance.now();
+        const dtSec = this._lastYearTime ? Math.min(0.1, (nowPerf - this._lastYearTime) / 1000) : 0.016;
+        this._lastYearTime = nowPerf;
         if (this.morphStarted && this.morphProgress < 1) {
-          this.morphProgress = Math.min(1, this.morphProgress + 0.022);
+          this.morphProgress = Math.min(1, this.morphProgress + dtSec * 0.78);
         }
         const ease = 1 - Math.pow(1 - this.morphProgress, 3);
         const arr = this.yearParticles.geometry.attributes.position.array;
         const disperse = Math.max(0, 1 - this.heroFade) * 1.4;
+        const waveAmp = this.isMobile ? 0.06 : 0.1;
 
         for (let i = 0; i < this.yearCount; i++) {
           const sx = this.yearStartPos[i * 3];
@@ -647,14 +689,18 @@
           const ty = this.yearTargetPos[i * 3 + 1];
           const tz = this.yearTargetPos[i * 3 + 2];
 
-          const shimmerZ = Math.sin(t * 1.8 + i * 0.13) * 0.16;
+          const wave = Math.sin(t * 2.1 - tx * 0.55) * waveAmp;
           arr[i * 3]     = sx + (tx - sx) * ease + (sx * disperse * 0.12);
-          arr[i * 3 + 1] = sy + (ty - sy) * ease + Math.sin(t * 1.2 + tx * 0.4) * 0.04;
-          arr[i * 3 + 2] = sz + (tz - sz) * ease + shimmerZ;
+          arr[i * 3 + 1] = sy + (ty - sy) * ease + wave * 0.35;
+          arr[i * 3 + 2] = sz + (tz - sz) * ease + wave;
         }
         this.yearParticles.geometry.attributes.position.needsUpdate = true;
-        this.yearParticles.rotation.y = this.mouseX * 0.14;
-        this.yearParticles.rotation.x = this.mouseY * 0.06;
+
+        // Smooth ambient 3D sway on mobile/touch where mouse parallax is inactive
+        const swayY = Math.sin(t * 0.6) * (this.isMobile ? 0.14 : 0.04);
+        const swayX = Math.cos(t * 0.45) * (this.isMobile ? 0.055 : 0.015);
+        this.yearParticles.rotation.y = this.mouseX * 0.14 + swayY;
+        this.yearParticles.rotation.x = this.mouseY * 0.06 + swayX;
       }
 
       // Scroll-Driven 3D Star Tunnel

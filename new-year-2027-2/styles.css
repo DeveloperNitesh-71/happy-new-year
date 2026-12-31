@@ -1177,7 +1177,7 @@ a:focus-visible {
 .hero-year-stage {
   position: relative;
   width: min(100%, 820px);
-  height: clamp(135px, 24vw, 240px);
+  height: clamp(148px, 34vw, 240px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1199,16 +1199,26 @@ a:focus-visible {
   font-size: clamp(4.2rem, 16vw, 10.5rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.1em;
-  padding-left: 0.1em;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
   user-select: none;
   transition: opacity 0.8s ease;
 }
 
-/* When Three.js particle 2027 is active, keep fallback ultra-soft ghost halo for readability */
+/* When Three.js particle 2027 is active, keep a crisp liquid-gold echo underneath for instant legibility */
 body.webgl-year-active .hero-year-fallback {
-  opacity: 0.08;
-  filter: blur(2px);
+  opacity: 0.14;
+  filter: blur(0.6px);
+}
+
+@media (max-width: 767px) {
+  body.webgl-year-active .hero-year-fallback {
+    opacity: 0.3;
+    font-size: clamp(4.4rem, 21.5vw, 6.2rem);
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+    filter: drop-shadow(0 0 22px rgba(244, 213, 141, 0.42));
+  }
 }
 
 .hero-hindi {

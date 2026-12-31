@@ -166,14 +166,34 @@
       window.GalaScene.startYearMorph();
     }
 
-    // Gentle celebratory opening firework
+    // Gentle celebratory opening fireworks + rhythmic ambient sparks while Hero is on screen
     if (!reducedMotion && window.FireworksEngine) {
       setTimeout(() => {
         window.FireworksEngine.launchRocket(window.innerWidth * 0.22, window.innerHeight * 0.26, { palette: 'gold', silent: true });
-      }, 450);
+      }, 420);
       setTimeout(() => {
         window.FireworksEngine.launchRocket(window.innerWidth * 0.78, window.innerHeight * 0.24, { palette: 'sapphire', silent: true });
-      }, 820);
+      }, 780);
+
+      // Ambient living sky bursts on desktop & mobile while viewing the Hero
+      const ambientPalettes = ['gold', 'ruby', 'sapphire', 'emerald', 'amethyst'];
+      let ambIdx = 0;
+      setInterval(() => {
+        if (document.hidden || window.scrollY > window.innerHeight * 0.75) return;
+        if (window.FireworksEngine.rockets && window.FireworksEngine.rockets.length >= 2) return;
+        const pal = ambientPalettes[ambIdx % ambientPalettes.length];
+        ambIdx++;
+        const tx = window.innerWidth * (0.14 + Math.random() * 0.72);
+        const ty = window.innerHeight * (0.14 + Math.random() * 0.24);
+        window.FireworksEngine.launchRocket(tx, ty, {
+          palette: pal,
+          silent: true,
+          burstOpts: {
+            count: window.innerWidth < 768 ? 38 : 68,
+            speed: window.innerWidth < 768 ? 0.78 : 0.96
+          }
+        });
+      }, 3400);
     }
 
     const heroTitle = document.querySelector('.hero-line[data-split="chars"]');
