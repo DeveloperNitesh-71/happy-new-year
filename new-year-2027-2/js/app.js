@@ -376,7 +376,13 @@
     };
 
     const triggerGrandCelebration = (isPreview = false) => {
-      if (banner) banner.hidden = false;
+      if (banner) {
+        banner.hidden = false;
+        // Refresh ScrollTrigger measurements whenever page height grows
+        if (typeof ScrollTrigger !== 'undefined') {
+          requestAnimationFrame(() => ScrollTrigger.refresh());
+        }
+      }
       if (statusEl) statusEl.textContent = isPreview ? 'Grand Celebration Preview ✨' : '2027 Has Arrived! 🎉';
       if (subtitleEl && !isPreview) {
         subtitleEl.textContent = 'The midnight bells have chimed — Happy New Year 2027 to you and everyone you love!';
@@ -468,9 +474,9 @@
     ScrollTrigger.create({
       trigger: section,
       start: 'top top',
-      end: `+=${window.innerHeight * (window.innerWidth < 768 ? 2.6 : 3.2)}`,
-      pin: pin,
-      scrub: 0.6,
+      end: 'bottom bottom',
+      scrub: 0.4,
+      invalidateOnRefresh: true,
       onUpdate: (self) => {
         const p = self.progress;
         const idx = Math.min(total - 1, Math.floor(p * total));
@@ -489,6 +495,25 @@
         if (window.GalaScene) window.GalaScene.setTunnelState(0, 0);
       }
     });
+
+    // Keep ScrollTrigger offsets accurate whenever layout height changes (e.g. midnight banner reveal)
+    if ('ResizeObserver' in window) {
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        let refreshTimer = null;
+        let lastH = mainEl.offsetHeight;
+        const ro = new ResizeObserver(() => {
+          if (Math.abs(mainEl.offsetHeight - lastH) > 8) {
+            lastH = mainEl.offsetHeight;
+            if (refreshTimer) clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(() => {
+              if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
+            }, 120);
+          }
+        });
+        ro.observe(mainEl);
+      }
+    }
   }
 
   /* -------------------------------------------------------------------

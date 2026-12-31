@@ -1517,22 +1517,44 @@ body.webgl-year-active .hero-year-fallback {
 
 /* ---------------------------------------------------------------------
    4. JOURNEY SECTION (Scroll-Driven 3D Star Tunnel)
+   Uses native CSS position: sticky so it NEVER sticks before reaching top: 0
    --------------------------------------------------------------------- */
 .journey-section {
   padding: 0;
   position: relative;
+  height: 360vh;
+}
+
+@media (max-width: 767px) {
+  .journey-section {
+    height: 310vh;
+  }
+}
+
+body.reduce-motion .journey-section,
+body.journey-stacked .journey-section {
+  height: auto;
 }
 
 .journey-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: clamp(5rem, 8vh, 6.5rem) 1.25rem clamp(2.5rem, 5vh, 3.5rem);
-  position: relative;
+  padding: clamp(5.6rem, 10vh, 6.8rem) 1.25rem clamp(2rem, 4.5vh, 3.2rem);
   overflow: hidden;
-  background: radial-gradient(ellipse at center, rgba(16, 12, 46, 0.28) 0%, rgba(4, 6, 20, 0.72) 100%);
+  background: radial-gradient(ellipse at center, rgba(16, 12, 46, 0.42) 0%, rgba(4, 6, 20, 0.8) 100%);
+  z-index: 4;
+}
+
+body.reduce-motion .journey-pin,
+body.journey-stacked .journey-pin {
+  position: relative;
+  height: auto;
 }
 
 .journey-backdrop-glow {
@@ -2560,23 +2582,37 @@ textarea {
 
 .toast {
   position: fixed;
-  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
   left: 50%;
   transform: translate(-50%, 140%);
   z-index: 500;
-  padding: 0.8rem 1.45rem;
+  width: max-content;
+  max-width: min(calc(100vw - 1.75rem), 460px);
+  padding: 0.55rem 1.1rem;
   border-radius: 999px;
-  background: rgba(12, 16, 40, 0.92);
-  border: 1px solid var(--gold-line-strong);
+  background: rgba(12, 16, 40, 0.9);
+  border: 1px solid rgba(244, 213, 141, 0.42);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: var(--gold-light);
-  font-size: 0.86rem;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  letter-spacing: 0.015em;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.52);
   opacity: 0;
-  transition: transform 0.4s var(--ease-luxury), opacity 0.35s ease;
+  transition: transform 0.35s var(--ease-luxury), opacity 0.3s ease;
   pointer-events: none;
-  max-width: calc(100vw - 2rem);
   text-align: center;
+}
+
+@media (max-width: 520px) {
+  .toast {
+    width: auto;
+    max-width: calc(100vw - 1.75rem);
+    border-radius: 14px;
+    padding: 0.48rem 0.95rem;
+    font-size: 0.76rem;
+  }
 }
 
 .toast.is-visible {
